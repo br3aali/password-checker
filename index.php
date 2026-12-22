@@ -1,8 +1,24 @@
 <?php
-require 'functions.php';
-$password = isset($_GET['password']) ? $_GET['password'] : '';
-if (isset($_GET['generate'])) {
-    $password = generatePassword();
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/functions.php';
+
+/**
+ * Escapes text for safe HTML output to prevent XSS.
+ */
+function escapeHtml(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
+$password = '';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
+    if (isset($_POST['generate'])) {
+        $password = generatePassword();
+    } elseif (isset($_POST['password']) && is_string($_POST['password'])) {
+        $password = $_POST['password'];
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -20,16 +36,18 @@ if (isset($_GET['generate'])) {
 </head>
 <body>
     <h1>فاحص قوة كلمة المرور</h1>
-    <form method="get">
-        <input type="text" name="password" aria-label="كلمة المرور" value="<?php echo $password; ?>">
-        <button name="check">افحص</button>
-        <button name="generate">ولّد كلمة قوية</button>
+    <form method="post">
+        <input type="text" name="password" aria-label="كلمة المرور" value="<?php echo escapeHtml($password); ?>">
+        <button type="submit" name="check">افحص</button>
+        <button type="submit" name="generate">ولّد كلمة قوية</button>
     </form>
-    <?php if ($password != '') { $result = checkPassword($password); ?>
-        <h2>النتيجة: <?php echo $result['level']; ?></h2>
-        <p>كلمة المرور: <?php echo $password; ?></p>
+    <?php if ($password !== '') { $result = checkPassword($password); ?>
+        <h2>النتيجة: <?php echo escapeHtml($result['level']); ?></h2>
+        <p>كلمة المرور: <?php echo escapeHtml($password); ?></p>
         <ul>
-            <?php foreach ($result['tips'] as $tip) { echo "<li>$tip</li>"; } ?>
+            <?php foreach ($result['tips'] as $tip) { ?>
+                <li><?php echo escapeHtml($tip); ?></li>
+            <?php } ?>
         </ul>
     <?php } ?>
 </body>
